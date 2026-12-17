@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-build_matrix.py — assemble the manuscript's headline cross-evaluation table
-===========================================================================
+build_matrix.py — assemble the paper's cross-evaluation table
+=============================================================
 Reads the ``run_summary.json`` files written by one or more DNDC Calibration
 Studio runs and emits a single tidy CSV plus a formatted markdown table:
 
@@ -11,7 +11,9 @@ Studio runs and emits a single tidy CSV plus a formatted markdown table:
 
 The baseline (each run's un-calibrated starting point) is emitted as the first
 row for reference, and the best value in each column is marked. This produces
-the paper's central table directly from run artefacts — no manual transcription.
+the table directly from run artefacts, with no manual transcription.
+
+Paper: https://www.sciencedirect.com/science/article/pii/S1364815226004032
 
 Usage
 -----

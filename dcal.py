@@ -22,7 +22,7 @@ Key features
 
 Usage
 -----
-    python dndc_calibration_studio.py
+    python dcal.py
 
 Requirements
 ------------
@@ -34,7 +34,7 @@ License
 
 Authors
 -------
-    <your name / org here>
+    Naeem A. Abbasi
 """
 
 # ── Standard library ────────────────────────────────────────────────
@@ -2235,8 +2235,8 @@ def target_loss(metric: str, metrics: dict, sigma_obs: float) -> float:
 
     RMSE / MAE are divided by σ_obs so targets in different units (kgC/ha/d,
     °C, kg/ha) become dimensionless and comparable — without this the
-    largest-magnitude target silently dominates regardless of its weight, which
-    is the specific objection a reviewer raised. nRMSE is already a percentage
+    largest-magnitude target silently dominates regardless of its weight.
+    nRMSE is already a percentage
     and NSE/KGE are already dimensionless skill scores mapped so that 0 is
     perfect and larger is worse (1 − score). σ_obs is fixed at startup, never
     recomputed per iteration (see build_target_specs).
@@ -2281,9 +2281,9 @@ def read_and_match(resolve_info, modeled_csv_path, observed_csv_path,
 # ====================================================================
 #  Failure taxonomy  (Task 2)
 # ====================================================================
-# A reviewer asked how the tool distinguishes a simulation that fails because a
+# It matters whether a simulation fails because a
 # parameter combination is genuinely infeasible (informative — the penalty is
-# appropriate and the optimiser should avoid that region) from one that fails
+# appropriate and the optimiser should avoid that region) or
 # for an unrelated computational reason (which biases the calibration). The tool
 # cannot decide this, but it records enough for the user to judge:
 #   • failures CLUSTERED in parameter space  → likely genuine model refusal.
@@ -2642,7 +2642,7 @@ class ScipySobol(InitialPointGenerator):
     scikit-optimize (through 0.10.2) vendors a Sobol' implementation hard-capped
     at 40 search dimensions — it raises "I4_SOBOL ... 1 <= DIM_NUM <= 40" for
     larger parameter sets. scipy's QMC Sobol' has no such limit, so this keeps
-    the manuscript's Sobol' initialisation valid when calibrating >40 parameters
+    the paper's Sobol' initialisation valid when calibrating >40 parameters
     (e.g. crop-response parameters replicated across many .dnd lines). Points are
     drawn in the unit cube and mapped onto the (normalised) search space exactly
     as skopt's own generator does, so downstream behaviour is unchanged; the seed
@@ -2847,7 +2847,8 @@ def bayesian_optimization(
     ipg, ipg_desc = _resolve_initial_point_generator(initial_point_generator)
 
     # Surface the resolved optimiser config so what actually ran is never in
-    # doubt (Task 0.3). The manuscript specifies pure EI + a Sobol sequence;
+    # doubt (Task 0.3). The paper specifies pure EI + a Sobol sequence
+    # (https://www.sciencedirect.com/science/article/pii/S1364815226004032);
     # both were previously left to skopt defaults (gp_hedge + random).
     log_message(
         f"\n  Optimiser configuration:"
@@ -3033,7 +3034,7 @@ def write_run_summary(results_dir, resolved_config, specs, best, all_results, fa
 #  GP diagnostics export  (Task 3)
 # ====================================================================
 def _expected_improvement(mu, sigma, f_star):
-    """EI for a *minimisation* problem, matching the manuscript formula:
+    """EI for a *minimisation* problem, matching the paper's formula:
     EI = (f* − μ)Φ(Z) + σφ(Z), Z = (f* − μ)/σ, and EI = 0 where σ = 0."""
     mu = np.asarray(mu, float)
     sigma = np.asarray(sigma, float)
@@ -3049,7 +3050,7 @@ def _expected_improvement(mu, sigma, f_star):
 def export_gp_diagnostics(results_dir, opt_result, param_ranges_df, param_ranges):
     """Write convergence / evaluations / per-parameter GP slices (Task 3).
 
-    Real replacements for two hand-drawn manuscript figures. The GP slices MUST
+    These show the fitted surrogate itself, not a schematic. The GP slices MUST
     query the surrogate through res.space.transform: skopt fits in an internally
     transformed space, and predicting on raw parameter values silently returns
     garbage. Guarded so an early-stopped run (no fitted model) skips cleanly.
@@ -3200,7 +3201,7 @@ def save_results(all_results, best, specs, param_ranges_df, resolved_config,
 
     # ── Sheet: Cross Evaluation ─────────────────────────────────────
     # Targets as rows; the best-θ metrics of this run, with a baseline row for
-    # comparison. This is the per-run slice of the manuscript's headline table.
+    # comparison. This is the per-run slice of the paper's cross-evaluation table.
     ws_cross = wb.create_sheet("Cross Evaluation")
     ws_cross.append(["Target", "weight", *METRIC_KEYS])
     baseline_res = next((r for r in all_results if r["Iteration"] == 0), None)
