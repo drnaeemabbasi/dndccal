@@ -1,0 +1,25 @@
+{
+  "root_folder": "C:\\DNDC",
+  "site_name": "EXAMPLE-SITE",
+  "batch_file": "C:\\DNDC\\PLACEHOLDER_batch.txt",
+  "dnd_file": "C:\\DNDC\\PLACEHOLDER_site.dnd",
+  "param_csv": "C:\\DNDC\\PLACEHOLDER_parameters.csv",
+  "objective_metric": "RMSE",
+  "iterations": 30,
+  "n_initial_points": null,
+  "acq_func": "EI",
+  "initial_point_generator": "sobol",
+  "random_state": 42,
+  "save_dnd_backups": false,
+  "save_iter_results": true,
+  "targets": [
+    {
+      "file_key": "day_soilc",
+      "param_key": "NEE",
+      "stage3": null,
+      "observed_csv": "C:\\DNDC\\PLACEHOLDER_nee_observed.csv",
+      "conversion_factor": null,
+      "weight": 1.0
+    }
+  ]
+}

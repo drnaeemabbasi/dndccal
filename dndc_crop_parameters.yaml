@@ -1,0 +1,210 @@
+# dndc_crop_parameters.yaml — input-side crop-field model adapter.
+#
+# Symmetric with dndc_outputs.yaml: to adapt crop-parameter calibration to
+# another DNDC variant (a different crop-block field set), edit THIS file,
+# not the Python code. Generated from a real .dnd via
+# `python dcal.py --gen-crop-yaml <path-to.dnd>` — review before trusting it.
+#
+# class: continuous  | offered for calibration.
+#        constrained | shown, disabled — part of a constraint_group that must
+#                      sum to a fixed total (v1 does not calibrate these).
+#        structural  | never offered (ids/switches/dates/inactive templates).
+# default_bounds (continuous only): a FRACTIONAL window around the file's own
+# current value, e.g. {mode: relative, frac: 0.15} = ±15%. No absolute bounds
+# are invented — the window adapts to whatever value the .dnd actually holds.
+# units are best-effort annotations for review, not engine inputs.
+
+fields:
+  Planting_month:
+    class: structural
+    display: Planting month
+  Planting_day:
+    class: structural
+    display: Planting day
+  Harvest_month:
+    class: structural
+    display: Harvest month
+  Harvest_day:
+    class: structural
+    display: Harvest day
+  Harvest_year:
+    class: structural
+    display: Harvest year
+  Residue_left_in_field:
+    class: continuous
+    display: Residue left in field
+    units: fraction
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  Maximum_yield:
+    class: continuous
+    display: Maximum yield
+    units: kg C/ha
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  Leaf_fraction:
+    class: constrained
+    display: Leaf fraction
+    constraint_group: biomass_fraction
+  Stem_fraction:
+    class: constrained
+    display: Stem fraction
+    constraint_group: biomass_fraction
+  Root_fraction:
+    class: constrained
+    display: Root fraction
+    constraint_group: biomass_fraction
+  Grain_fraction:
+    class: constrained
+    display: Grain fraction
+    constraint_group: biomass_fraction
+  Leaf_C/N:
+    class: continuous
+    display: Leaf C/N
+    units: C:N ratio
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  Stem_C/N:
+    class: continuous
+    display: Stem C/N
+    units: C:N ratio
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  Root_C/N:
+    class: continuous
+    display: Root C/N
+    units: C:N ratio
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  Grain_C/N:
+    class: continuous
+    display: Grain C/N
+    units: C:N ratio
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  Accumulative_temperature:
+    class: continuous
+    display: Accumulative temperature
+    units: °C·day (growing degree days)
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  Optimum_temperature:
+    class: continuous
+    display: Optimum temperature
+    units: °C
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  Water_requirement:
+    class: continuous
+    display: Water requirement
+    units: g water / g dry biomass
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  N_fixation_index:
+    class: continuous
+    display: N fixation index
+    units: fraction
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  Root_Depth:
+    class: continuous
+    display: Root Depth
+    units: m
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  If_cover_crop:
+    class: structural
+    display: If cover crop
+  If_perennial_crop:
+    class: structural
+    display: If perennial crop
+  If_transplanted:
+    class: structural
+    display: If transplanted
+  Tree_maturity_age:
+    class: structural
+    display: Tree maturity age
+  Tree_current_age:
+    class: structural
+    display: Tree current age
+  Tree_max_leaf:
+    class: structural
+    display: Tree max leaf
+  Tree_min_leaf:
+    class: structural
+    display: Tree min leaf
+  Root_Shape:
+    class: structural
+    display: Root Shape
+  Grain_Fill:
+    class: continuous
+    display: Grain Fill
+    units: fraction
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  LAI_Maximum:
+    class: continuous
+    display: LAI Maximum
+    units: m²/m² (leaf area index)
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  FrostKill_Temperature:
+    class: continuous
+    display: FrostKill Temperature
+    units: °C
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  ALF_CHRMX:
+    class: structural
+    display: ALF CHRMX
+  ALF_CDRMX:
+    class: structural
+    display: ALF CDRMX
+  ALF_CTMX:
+    class: structural
+    display: ALF CTMX
+  ALF_PDFMX:
+    class: structural
+    display: ALF PDFMX
+  RootResp1:
+    class: continuous
+    display: RootResp1
+    units: respiration coefficient
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  RootResp2:
+    class: continuous
+    display: RootResp2
+    units: respiration coefficient
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  AGResp1:
+    class: continuous
+    display: AGResp1
+    units: respiration coefficient
+    default_bounds:
+      mode: relative
+      frac: 0.15
+  AGResp2:
+    class: continuous
+    display: AGResp2
+    units: respiration coefficient
+    default_bounds:
+      mode: relative
+      frac: 0.15

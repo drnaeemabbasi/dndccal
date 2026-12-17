@@ -1,0 +1,70 @@
+# DNDC Crop_ID → crop name map.
+#
+# Used only to make crop-parameter discovery output human-readable (e.g.
+# "Mustard (ID 57)" instead of "Crop_ID 57"). Not consulted by the DNDC engine
+# itself — DNDC only ever sees the numeric Crop_ID written into the .dnd file.
+# Edit this file to add/rename crops for a different DNDC crop library.
+crops:
+  0: Fallow
+  1: Corn
+  2: Winter_wheat
+  3: Soybean
+  4: Legume_hay
+  5: Non_legume_hay
+  6: Spring_wheat
+  7: Sugarcane
+  8: Barley
+  9: Oats
+  10: Alfalfa
+  11: Grassland
+  12: Perennial_grass
+  13: Sorghum
+  14: Cotton
+  15: Rye
+  16: Vegetables
+  17: Papaya
+  18: Potato
+  19: Beet
+  20: Paddy_rice
+  21: Banana
+  22: Celery
+  23: Peanut
+  24: Upland_rice
+  25: Rapeseeds
+  26: Tobacco
+  27: Millet
+  28: Sunflower
+  29: Beans
+  30: DW_rice
+  31: Onion
+  32: Palm
+  33: Strawberry
+  34: Lettuce
+  35: Artichoke
+  36: Nursery_flowers
+  37: Brussels_sprout
+  38: Berries
+  39: Truck_crops
+  40: Fruit_trees
+  41: Citrus
+  42: Grape
+  43: Spring_corn
+  44: Hops
+  45: Tomato
+  46: Rainfed_rice
+  47: Cover_crop
+  48: Safflower
+  49: Flax
+  50: Sedge
+  51: Cassava
+  52: Cattail
+  53: UCSC_broccoli
+  54: TropicEvergreens
+  55: Cabbage
+  56: Green_onion
+  57: Canola
+  58: Tule
+  59: Moss
+  60: Radish
+  61: Shrub
+  62: Boreal_sedge

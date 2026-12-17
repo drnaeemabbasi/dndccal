@@ -1,0 +1,460 @@
+# =====================================================================
+#  dndc_outputs.yaml — the DNDC model adapter
+# =====================================================================
+# This file is the *model adapter* for DNDC Calibration Studio. Everything the
+# optimiser needs that is specific to DNDCv.CAN lives here: which output CSV
+# holds each variable, in which column, from which data row, and on what
+# timestamp (daily / annual). The optimiser engine itself is model-agnostic —
+# it drives any simulator that reads text inputs, runs from a CLI, and writes
+# tabular output. To target such a different simulator, replace THIS FILE; the
+# Python code does not change.
+#
+# Structure
+# ---------
+#   label_lists:  reusable depth/layer label lists, referenced by YAML anchors
+#                 (&name) and aliases (*name) so the hundreds of profile columns
+#                 are not written out by hand.
+#   files:        ordered map of output files. Order is preserved and drives the
+#                 File dropdown. Each parameter has EITHER a `col` (fixed column)
+#                 OR `options` (a stage-3 depth/crop selector).
+#
+# `options` supports three spellings:
+#   1. explicit          {Crop 1: 7, Crop 2: 11}
+#   2. sequential depths {start_col: 5, labels: [...]}      → label[i] -> start_col + i
+#   3. repeated blocks   {block_starts: [...], offset: 8, label_prefix: Crop}
+#                                                           → "Crop i" -> block_starts[i] + offset
+#
+# Column indices are 0-based into the raw CSV row, matching pandas usecols.
+# Any change here is validated on load (see load_output_map); a malformed file
+# aborts startup with a list of every problem rather than falling back silently.
+
+label_lists:
+  depths_22: &DEPTHS_22
+    ["1cm", "5cm", "10cm", "20cm", "30cm", "40cm", "50cm", "60cm",
+     "70cm", "80cm", "90cm", "100cm", "110cm", "120cm", "130cm",
+     "140cm", "150cm", "160cm", "170cm", "180cm", "190cm", "200cm"]
+  layers_20: &LAYERS_20
+    ["0-10cm", "10-20cm", "20-30cm", "30-40cm", "40-50cm",
+     "50-60cm", "60-70cm", "70-80cm", "80-90cm", "90-100cm",
+     "100-110cm", "110-120cm", "120-130cm", "130-140cm", "140-150cm",
+     "150-160cm", "160-170cm", "170-180cm", "180-190cm", "190-200cm"]
+  layers_10: &LAYERS_10
+    ["0-10cm", "10-20cm", "20-30cm", "30-40cm", "40-50cm",
+     "50-60cm", "60-70cm", "70-80cm", "80-90cm", "90-100cm"]
+  layers_5: &LAYERS_5
+    ["0-10cm", "10-20cm", "20-30cm", "30-40cm", "40-50cm"]
+  depths_6: &DEPTHS_6
+    ["1cm", "10cm", "20cm", "30cm", "40cm", "50cm"]
+  depths_5_sub: &DEPTHS_5_SUB
+    ["10cm", "20cm", "30cm", "40cm", "50cm"]
+  depths_11_up: &DEPTHS_11_UP
+    ["1cm", "10cm", "20cm", "30cm", "40cm", "50cm",
+     "60cm", "70cm", "80cm", "90cm", "100cm"]
+
+files:
+
+  day_climate:
+    display: "Daily Climate"
+    filename: "Day_Climate_1.csv"
+    timestamp: daily
+    data_start_row: 2
+    year_col: 0
+    day_col: 1
+    parameters:
+      Temp:          {display: "Temperature (°C)",         col: 2}
+      Precip:        {display: "Precipitation (mm)",       col: 3}
+      WindSpeed:     {display: "Wind Speed (m/s)",         col: 4}
+      Radiation:     {display: "Radiation (MJ/m²/d)",      col: 5}
+      Humidity:      {display: "Humidity (%)",             col: 6}
+      PET:           {display: "PET (mm)",                 col: 7}
+      Actual_ET:     {display: "Actual ET (mm)",           col: 8}
+      Evaporation:   {display: "Evaporation (mm)",         col: 9}
+      Transpiration: {display: "Transpiration (mm)",       col: 10}
+      DayPET_RN:     {display: "DayPET Net Rad (MJ/m²/d)", col: 11}
+      DayPET:        {display: "DayPET (mm)",              col: 12}
+      DayPET_Crop:   {display: "DayPET Crop (mm)",         col: 13}
+      Base_CO2:      {display: "Base CO₂ (ppm)",           col: 14}
+      DayAET:        {display: "Day AET (mm)",             col: 15}
+      LeafTemp:      {display: "Leaf Temperature (°C)",    col: 16}
+
+  day_co2:
+    display: "Daily CO₂ Impacts"
+    filename: "Day_CO2_1.csv"
+    timestamp: daily
+    data_start_row: 2
+    year_col: 0
+    day_col: 1
+    parameters:
+      CO2factor: {display: "CO₂ Factor", col: 5}
+      wreq:      {display: "Water Requirement", stage3: crop,
+                  options: {Crop 1: 7, Crop 2: 11, Crop 3: 15}}
+      maxmn:     {display: "Max Mineral N Uptake", stage3: crop,
+                  options: {Crop 1: 8, Crop 2: 12, Crop 3: 16}}
+      graincn:   {display: "Grain C:N Ratio", stage3: crop,
+                  options: {Crop 1: 9, Crop 2: 13, Crop 3: 17}}
+
+  day_fieldcrop:
+    display: "Daily Crop Growth"
+    filename: "Day_FieldCrop_1.csv"
+    timestamp: daily
+    data_start_row: 4
+    year_col: 0
+    day_col: 1
+    parameters:
+      AllCrops_LeafC:  {display: "All Crops LeafC (kgC/ha/d)", col: 9}
+      AllCrops_StemC:  {display: "All Crops StemC (kgC/ha)",   col: 10}
+      AllCrops_RootC:  {display: "All Crops RootC (kgC/ha)",   col: 11}
+      AllCrops_GrainC: {display: "All Crops GrainC (kgC/ha)",  col: 12}
+      TDD:             {display: "Thermal Degree Days (°C)",   stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 1,  label_prefix: Crop}}
+      GrowthIndex:     {display: "Growth Index",               stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 2,  label_prefix: Crop}}
+      Water_demand:    {display: "Water Demand (mm)",          stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 3,  label_prefix: Crop}}
+      Water_stress:    {display: "Water Stress Index",         stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 4,  label_prefix: Crop}}
+      N_demand:        {display: "N Demand (kgN/ha/d)",        stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 5,  label_prefix: Crop}}
+      N_stress:        {display: "N Stress Index",             stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 6,  label_prefix: Crop}}
+      Temp_Stress:     {display: "Temp Stress Index",          stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 7,  label_prefix: Crop}}
+      LAI:             {display: "LAI",                        stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 8,  label_prefix: Crop}}
+      N_from_soil:     {display: "N from Soil (kgN/ha/d)",     stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 9,  label_prefix: Crop}}
+      N_from_air_NH3:  {display: "N from Air NH₃ (kgN/ha/d)",  stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 10, label_prefix: Crop}}
+      N_fixation:      {display: "N Fixation (kgN/ha/d)",      stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 11, label_prefix: Crop}}
+      Day_N_increase:  {display: "Daily N Increase (kgN/ha/d)", stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 12, label_prefix: Crop}}
+      TotalCropN:      {display: "Total Crop N (kgN/ha)",      stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 13, label_prefix: Crop}}
+      DailyCropGrowth: {display: "Daily Crop Growth (kgC/ha/d)", stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 14, label_prefix: Crop}}
+      DayLeafGrowth:   {display: "Daily Leaf Growth (kgC/ha)",  stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 15, label_prefix: Crop}}
+      DayStemGrowth:   {display: "Daily Stem Growth (kgC/ha)",  stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 16, label_prefix: Crop}}
+      DayRootGrowth:   {display: "Daily Root Growth (kgC/ha)",  stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 17, label_prefix: Crop}}
+      DayGrainGrowth:  {display: "Daily Grain Growth (kgC/ha)", stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 18, label_prefix: Crop}}
+      DayShootSenes:   {display: "Daily Shoot Senes (kgC/ha)",  stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 19, label_prefix: Crop}}
+      DayRootSenes:    {display: "Daily Root Senes (kgC/ha)",   stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 20, label_prefix: Crop}}
+      DayShootSenesN:  {display: "Daily Shoot SenesN (kgC/ha)", stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 21, label_prefix: Crop}}
+      LeafC:           {display: "Leaf C Pool (kgC/ha)",       stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 22, label_prefix: Crop}}
+      StemC:           {display: "Stem C Pool (kgC/ha)",       stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 23, label_prefix: Crop}}
+      RootC:           {display: "Root C Pool (kgC/ha)",       stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 24, label_prefix: Crop}}
+      GrainC:          {display: "Grain C Pool (kgC/ha)",      stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 25, label_prefix: Crop}}
+      LeafN:           {display: "Leaf N Pool (kgN/ha)",       stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 26, label_prefix: Crop}}
+      StemN:           {display: "Stem N Pool (kgN/ha)",       stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 27, label_prefix: Crop}}
+      RootN:           {display: "Root N Pool (kgN/ha)",       stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 28, label_prefix: Crop}}
+      GrainN:          {display: "Grain N Pool (kgN/ha)",      stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 29, label_prefix: Crop}}
+      PodC:            {display: "Pod C (kgC/ha)",             stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 30, label_prefix: Crop}}
+      PodN:            {display: "Pod N (kgN/ha)",             stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 31, label_prefix: Crop}}
+      RootExuC:        {display: "Root Exudate C (kgC/ha)",    stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 32, label_prefix: Crop}}
+      RootExuN:        {display: "Root Exudate N (kgN/ha)",    stage3: crop, options: {block_starts: [13, 47, 81, 115], offset: 33, label_prefix: Crop}}
+
+  day_fieldmanage:
+    display: "Daily Field Management"
+    filename: "Day_FieldManage_1.csv"
+    timestamp: daily
+    data_start_row: 4
+    year_col: 0
+    day_col: 1
+    parameters:
+      Irrigation:    {display: "Irrigation (mm)",        col: 2}
+      Fertilizer_N:  {display: "Fertilizer N (kgN/ha)",  col: 3}
+      Fertilizer_P:  {display: "Fertilizer P (kgP/ha)",  col: 4}
+      Manure_N:      {display: "Manure N (kgN/ha)",      col: 5}
+      Manure_P:      {display: "Manure P (kgP/ha)",      col: 6}
+      All_Plant_cut: {display: "All Plant Cut (kgC/ha)", col: 7}
+      CutC:          {display: "Cut C (kgC/ha)", stage3: crop,
+                      options: {Crop 1: 9,  Crop 2: 12, Crop 3: 15, Crop 4: 18}}
+      CutN:          {display: "Cut N (kgN/ha)", stage3: crop,
+                      options: {Crop 1: 10, Crop 2: 13, Crop 3: 16, Crop 4: 19}}
+
+  day_graze:
+    display: "Daily Grazing"
+    filename: "Day_Graze_1.csv"
+    timestamp: daily
+    data_start_row: 5
+    year_col: 0
+    day_col: 1
+    parameters:
+      Grass_shootC: {display: "Grass Shoot C (kgC/ha)", col: 2}
+      Grazed_C:     {display: "Grazed C (kgC/ha/d)",    col: 9}
+      Grazed_N:     {display: "Grazed N (kgN/ha/d)",    col: 10}
+      Dung_C:       {display: "Dung C (kgC/ha/d)",      col: 11}
+      Dung_N:       {display: "Dung N (kgN/ha/d)",      col: 12}
+      Urine_C:      {display: "Urine C (kgC/ha/d)",     col: 13}
+      Urine_N:      {display: "Urine N (kgN/ha/d)",     col: 14}
+      Dung_P:       {display: "Dung P (kgP/ha/d)",      col: 15}
+      Food_deficit: {display: "Food Deficit",           col: 16}
+
+  day_multicrop:
+    display: "Daily MultiCrop Growth"
+    filename: "Day_MultiCrop_1.csv"
+    timestamp: daily
+    data_start_row: 4
+    year_col: 0
+    day_col: 1
+    parameters:
+      TDD:          {display: "Thermal Degree Days (°C)", stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 1,  label_prefix: Crop}}
+      GrowthIndex:  {display: "Growth Index",             stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 2,  label_prefix: Crop}}
+      Water_demand: {display: "Water Demand (mm)",        stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 3,  label_prefix: Crop}}
+      Water_stress: {display: "Water Stress Index",       stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 4,  label_prefix: Crop}}
+      Comp_water:   {display: "Competition Water Index",  stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 5,  label_prefix: Crop}}
+      N_demand:     {display: "N Demand (kgN/ha/d)",      stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 6,  label_prefix: Crop}}
+      N_stress:     {display: "N Stress Index",           stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 7,  label_prefix: Crop}}
+      Comp_N:       {display: "Competition N Index",      stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 8,  label_prefix: Crop}}
+      Temp_Stress:  {display: "Temp Stress Index",        stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 9,  label_prefix: Crop}}
+      lightStress:  {display: "Light Stress Index",       stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 10, label_prefix: Crop}}
+      LAI:          {display: "LAI",                      stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 11, label_prefix: Crop}}
+      LeafTemp:     {display: "Leaf Temperature (°C)",    stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 12, label_prefix: Crop}}
+      CropHeight:   {display: "Crop Height (m)",          stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 13, label_prefix: Crop}}
+      Kext:         {display: "Light Extinction Coeff",   stage3: crop, options: {block_starts: [7, 22, 37, 52], offset: 14, label_prefix: Crop}}
+
+  day_soilc:
+    display: "Daily Soil Carbon"
+    filename: "Day_SoilC_1.csv"
+    timestamp: daily
+    data_start_row: 2
+    year_col: 0
+    day_col: 1
+    parameters:
+      VeryLabileLitter: {display: "Very Labile Litter (kgC/ha)", col: 2}
+      LabileLitter:     {display: "Labile Litter (kgC/ha)",      col: 3}
+      ResistantLitter:  {display: "Resistant Litter (kgC/ha)",   col: 4}
+      Microbe:          {display: "Microbial Biomass C (kgC/ha)", col: 5}
+      Humads:           {display: "Humads (kgC/ha)",             col: 6}
+      Humus:            {display: "Humus (kgC/ha)",              col: 7}
+      CharC:            {display: "Char C (kgC/ha)",             col: 8}
+      SOC_total:        {display: "Total SOC (kgC/ha)",          col: 9}
+      SOC_profile:      {display: "SOC by Depth (kgC/ha)", stage3: depth, options: {start_col: 10, labels: *LAYERS_20}}
+      dSOC:             {display: "Daily SOC Change (kgC/ha/d)", col: 30}
+      DOC:              {display: "DOC Pool (kgC/ha)",           col: 31}
+      DOC_produce:      {display: "DOC Production (kgC/ha/d)",   col: 32}
+      DOC_consume:      {display: "DOC Consumption (kgC/ha/d)",  col: 33}
+      DOC_leach:        {display: "DOC Leaching (kgC/ha/d)",     col: 34}
+      Photosynthesis:   {display: "Photosynthesis/GPP (kgC/ha/d)", col: 35}
+      Leaf_resp:        {display: "Leaf Respiration (kgC/ha/d)", col: 36}
+      Stem_resp:        {display: "Stem Respiration (kgC/ha/d)", col: 37}
+      Root_resp:        {display: "Root Respiration (kgC/ha/d)", col: 38}
+      Soil_het_resp:    {display: "Soil Hetero Resp (kgC/ha/d)", col: 39}
+      NPP:              {display: "NPP (kgC/ha/d)",             col: 40}
+      Eco_resp:         {display: "Ecosystem Resp (kgC/ha/d)",  col: 41}
+      NEE:              {display: "NEE (kgC/ha/d)",             col: 42}
+      Stub:             {display: "Stubble C (kgC/ha)",         col: 43}
+      DOC_from_root:    {display: "DOC from Root (kgC/ha/d)",   col: 44}
+      CH4_prod:         {display: "CH₄ Production (kgC/ha/d)",  col: 45}
+      CH4_oxid:         {display: "CH₄ Oxidation (kgC/ha/d)",   col: 46}
+      CH4_flux:         {display: "CH₄ Flux (kgC/ha/d)",        col: 47}
+      CH4_pool:         {display: "CH₄ Pool (kgC/ha)",          col: 48}
+      Litter_C:         {display: "Litter C Input (kgC/ha)",    col: 50}
+      Manure_C:         {display: "Manure C (kgC/ha)",          col: 51}
+      SoilCO2_profile:  {display: "Soil CO₂ by Depth", stage3: depth, options: {start_col: 52, labels: *LAYERS_5}}
+      Acetate_prod:     {display: "Acetate Produced (kgC/ha/d)", col: 57}
+      Acetate_cons:     {display: "Acetate Consumed (kgC/ha/d)", col: 58}
+      Acetate_pool:     {display: "Acetate Pool (kgC/ha)",      col: 59}
+      ManurePool:       {display: "Manure Pool (kgC/ha)",       col: 60}
+      ManurePoolCN:     {display: "Manure Pool C:N",            col: 61}
+      ManurePoolN:      {display: "Manure Pool N (kgN/ha)",     col: 62}
+      ManurePoolKRate:  {display: "Manure Pool K Rate",         col: 63}
+
+  day_soilclimate:
+    display: "Daily Soil Climate"
+    filename: "Day_SoilClimate_1.csv"
+    timestamp: daily
+    data_start_row: 4
+    year_col: 0
+    day_col: 1
+    parameters:
+      SoilTemp:      {display: "Soil Temperature (°C)", stage3: depth, options: {start_col: 5,  labels: *DEPTHS_22}}
+      SoilMoisture:  {display: "Soil Moisture WFPS",    stage3: depth, options: {start_col: 27, labels: *DEPTHS_22}}
+      SoilOxygen:    {display: "Soil Oxygen (mol/L)",   stage3: depth, options: {start_col: 49, labels: *DEPTHS_6}}
+      SoilEh:        {display: "Soil Eh/Redox (mV)",    stage3: depth, options: {start_col: 55, labels: *DEPTHS_6}}
+      WaterTable:    {display: "Water Table Depth (m)", col: 61}
+      Ice_WFPS:      {display: "Ice Content WFPS",      stage3: depth, options: {start_col: 62, labels: *DEPTHS_6}}
+      Ice_mm:        {display: "Total Ice (mm)",        col: 68}
+      Snowpack:      {display: "Snowpack (mm)",         col: 69}
+      SoilWater:     {display: "Total Soil Water (mm)", col: 70}
+      DeepWater:     {display: "Deep Water (mm)",       col: 71}
+      SoilpH:        {display: "Soil pH",               stage3: depth, options: {start_col: 72, labels: *DEPTHS_6}}
+      SurfaceWaterT: {display: "Surface Water Temp (°C)", col: 78}
+      BulkDensity:   {display: "Bulk Density",          stage3: depth, options: {start_col: 79, labels: *DEPTHS_6}}
+      UpperLimit:    {display: "Upper Limit",           stage3: depth, options: {start_col: 85, labels: *DEPTHS_11_UP}}
+
+  day_soilmicrobe:
+    display: "Daily Soil Microbe"
+    filename: "Day_SoilMicrobe_1.csv"
+    timestamp: daily
+    data_start_row: 4
+    year_col: 0
+    day_col: 1
+    parameters:
+      Decomposition:   {display: "Decomposition (kgC/ha)",   col: 2}
+      Nitrification:   {display: "Nitrification (kgN/ha)",   col: 3}
+      Denitrification: {display: "Denitrification (kgN/ha)", col: 4}
+      Methanogenesis:  {display: "Methanogenesis (kgC/ha)",  col: 5}
+      Methanotrophy:   {display: "Methanotrophy (kgC/ha)",   col: 6}
+      Methanogen_idx:  {display: "Methanogen Index", stage3: depth, options: {start_col: 7,  labels: *DEPTHS_6}}
+      H2:              {display: "H₂ Production (kgH/ha/d)", stage3: depth, options: {start_col: 13, labels: *DEPTHS_5_SUB}}
+      DOC_depth:       {display: "DOC by Depth (kgC/ha/d)",  stage3: depth, options: {start_col: 18, labels: *DEPTHS_5_SUB}}
+      CO2_depth:       {display: "CO₂ by Depth (kgC/ha/d)",  stage3: depth, options: {start_col: 23, labels: *DEPTHS_5_SUB}}
+      DOC_CH4:         {display: "CH₄ from DOC (kgC/ha/d)",  stage3: depth, options: {start_col: 28, labels: *DEPTHS_5_SUB}}
+      CO2_CH4:         {display: "CH₄ from CO₂ (kgC/ha/d)",  stage3: depth, options: {start_col: 33, labels: *DEPTHS_5_SUB}}
+      CH4_Oxi:         {display: "CH₄ Oxidation (kgC/ha/d)", stage3: depth, options: {start_col: 38, labels: *DEPTHS_5_SUB}}
+
+  day_soiln:
+    display: "Daily Soil Nitrogen"
+    filename: "Day_SoilN_1.csv"
+    timestamp: daily
+    data_start_row: 5
+    year_col: 0
+    day_col: 1
+    parameters:
+      Crop_N_uptake: {display: "Crop N Uptake (kgN/ha/d)", col: 2}
+      Urea:          {display: "Urea Pool (kgN/ha)",       col: 3}
+      NH4:           {display: "NH₄⁺ (kgN/ha)", stage3: depth,
+                      options: {"0-10cm": 4, "10-20cm": 6, "20-30cm": 8,
+                                "30-40cm": 10, "40-50cm": 12, "50-60cm": 14,
+                                "60-70cm": 16, "70-80cm": 18, "80-90cm": 20,
+                                "90-100cm": 22}}
+      NO3:           {display: "NO₃⁻ (kgN/ha)", stage3: depth, options: {start_col: 24, labels: *LAYERS_10}}
+      NH3_pool:      {display: "NH₃ Pool 0-50cm (kgN/ha)", col: 34}
+      N2O_flux:      {display: "N₂O Flux (kgN/ha/d)",      col: 35}
+      NO_flux:       {display: "NO Flux (kgN/ha/d)",       col: 36}
+      N2_flux:       {display: "N₂ Flux (kgN/ha/d)",       col: 37}
+      NH3_flux:      {display: "NH₃ Flux (kgN/ha/d)",      col: 38}
+      NO3_leach:     {display: "NO₃⁻ Leaching (kgN/ha/d)", col: 39}
+      Urea_leach:    {display: "Urea Leaching (kgN/ha/d)", col: 40}
+      DON_leach:     {display: "DON Leaching (kgN/ha/d)",  col: 41}
+      ION_runoff:    {display: "Inorganic N Runoff",       col: 42}
+      Gross_N_min:   {display: "Gross N Mineralization",   col: 43}
+      N_assimilation: {display: "N Assimilation",          col: 44}
+      nitrification: {display: "Nitrification by Depth", stage3: depth, options: {start_col: 49, labels: *LAYERS_5}}
+      denitrification: {display: "Denitrification by Depth", stage3: depth, options: {start_col: 54, labels: *LAYERS_5}}
+      N_fixation:    {display: "N Fixation",              col: 59}
+      Litter_N:      {display: "Litter N Input",          col: 60}
+      SON_mass:      {display: "SON by Depth (kgN/ha)",   stage3: depth, options: {start_col: 61, labels: *LAYERS_5}}
+      SON_conc:      {display: "SON Concentration (kgN/kg)", stage3: depth, options: {start_col: 66, labels: *LAYERS_5}}
+      TotalNitN2O:   {display: "Total Nitrif N₂O (kgN/ha)", col: 71}
+      TotalDenitN2O: {display: "Total Denitrif N₂O (kgN/ha)", col: 72}
+      TotNitri:      {display: "Total Nitrification (kgN/ha)", col: 73}
+      TotDenit:      {display: "Total Denitrif (kgN/ha)",   col: 74}
+      UI_INHB:       {display: "Urease Inhibitor Factor",   col: 86}
+      NI_INHB:       {display: "Nitrif Inhibitor Factor",   col: 87}
+
+  day_soiln2o:
+    display: "Daily Soil N₂O Profile"
+    filename: "Day_SoilN2O_1.csv"
+    timestamp: daily
+    data_start_row: 5
+    year_col: 0
+    day_col: 1
+    parameters:
+      N2O_flux:          {display: "N₂O Flux (kgN/ha/d)", col: 2}
+      NO_flux:           {display: "NO Flux (kgN/ha/d)",  col: 3}
+      N2_flux:           {display: "N₂ Flux (kgN/ha/d)",  col: 4}
+      Nit_N2O_profile:   {display: "Nitrif N₂O by Depth",   stage3: depth, options: {start_col: 5,  labels: *LAYERS_20}}
+      Denit_N2O_profile: {display: "Denitrif N₂O by Depth", stage3: depth, options: {start_col: 25, labels: *LAYERS_20}}
+      SoilN2O_profile:   {display: "Total Soil N₂O by Depth", stage3: depth, options: {start_col: 45, labels: *LAYERS_20}}
+      TotWater_WFPS:     {display: "Total Water+Ice WFPS", stage3: depth, options: {start_col: 65, labels: *DEPTHS_22}}
+      FreezeDOC:         {display: "Freeze DOC (gC/ha/d)", col: 87}
+
+  day_soilp:
+    display: "Daily Soil Phosphorus"
+    filename: "Day_SoilP_1.csv"
+    timestamp: daily
+    data_start_row: 2
+    year_col: 0
+    day_col: 1
+    parameters:
+      OrganicP:    {display: "Organic P (kgP/ha)",     col: 4}
+      LabileP:     {display: "Labile P (kgP/ha)",      col: 5}
+      SorbedP:     {display: "Sorbed P (kgP/ha)",      col: 6}
+      ComplexP:    {display: "Complex P (kgP/ha)",     col: 7}
+      CropDemandP: {display: "Crop P Demand (kgP/ha)", col: 8}
+      DayUptakeP:  {display: "Daily P Uptake (kgP/ha)", col: 9}
+      Runoff_P:    {display: "P Runoff (kgP/ha)",      col: 10}
+      Leach_P:     {display: "P Leaching (kgP/ha)",    col: 11}
+      SO4:         {display: "Sulfate SO₄",            col: 12}
+      H2S_flux:    {display: "H₂S Flux",               col: 13}
+
+  day_soilwater:
+    display: "Daily Soil Water"
+    filename: "Day_SoilWater_1.csv"
+    timestamp: daily
+    data_start_row: 2
+    year_col: 0
+    day_col: 1
+    parameters:
+      EndSoilWater:  {display: "End Soil Water (mm)",  col: 8}
+      PET:           {display: "PET (mm)",             col: 11}
+      Transpiration: {display: "Transpiration (mm)",   col: 12}
+      Evaporation:   {display: "Evaporation (mm)",     col: 14}
+      Leaching:      {display: "Leaching (mm)",        col: 15}
+      Runoff:        {display: "Runoff (mm)",          col: 16}
+      Balance:       {display: "Water Balance (mm)",   col: 18}
+      SedimentYield: {display: "Sediment Yield",       col: 19}
+      FreeWater:     {display: "Free Water (mm)",      col: 25}
+      SoilIce:       {display: "Soil Ice (mm)",        col: 26}
+      Ponding:       {display: "Ponding (mm)",         col: 27}
+      SnowPack:      {display: "Snow Pack (mm)",       col: 28}
+      DayWTDepth:    {display: "Water Table Depth (m)", col: 30}
+      DayTileWater:  {display: "Daily Tile Water (mm)", col: 32}
+      RootDensity:   {display: "Root Density", stage3: depth,
+                      options: {start_col: 37,
+                                labels: ["0-5cm", "5-15cm", "15-35cm", "35-45cm", "45-55cm",
+                                         "55-85cm", "85-115cm", "115-150cm", "150-200cm"]}}
+
+  annual_summary:
+    display: "Annual Summary"
+    filename: "Multi_year_summary.csv"
+    timestamp: annual
+    data_start_row: 5
+    year_col: 0
+    day_col: null
+    parameters:
+      GrainC:        {display: "Grain C (kgC/ha/y)", stage3: crop,
+                      options: {Crop 1: 2, Crop 2: 7,  Crop 3: 12, Crop 4: 17}}
+      LeafC:         {display: "Leaf C (kgC/ha/y)", stage3: crop,
+                      options: {Crop 1: 3, Crop 2: 8,  Crop 3: 13, Crop 4: 18}}
+      StemC:         {display: "Stem C (kgC/ha/y)", stage3: crop,
+                      options: {Crop 1: 4, Crop 2: 9,  Crop 3: 14, Crop 4: 19}}
+      RootC:         {display: "Root C (kgC/ha/y)", stage3: crop,
+                      options: {Crop 1: 5, Crop 2: 10, Crop 3: 15, Crop 4: 20}}
+      SOC_conc:      {display: "SOC Concentration (kgC/kg)", stage3: depth, options: {start_col: 21, labels: *LAYERS_5}}
+      SOC_stock:     {display: "SOC Stock (kgC/ha)",         stage3: depth, options: {start_col: 26, labels: *LAYERS_5}}
+      IniSOC:        {display: "Initial SOC (kgC/ha)",  col: 31}
+      End_SOC:       {display: "End SOC (kgC/ha)",      col: 32}
+      dSOC:          {display: "SOC Change (kgC/ha/y)", col: 33}
+      Soil_CO2:      {display: "Soil CO₂ (kgC/ha/y)",  col: 38}
+      Leach_C:       {display: "Leached C (kgC/ha/y)", col: 39}
+      CH4:           {display: "CH₄ (kgC/ha/y)",       col: 41}
+      Crop_N_uptake: {display: "Crop N Uptake (kgN/ha/y)", col: 52}
+      Leach_NO3:     {display: "NO₃⁻ Leaching (kgN/ha/y)", col: 53}
+      N2O_flux:      {display: "N₂O Flux (kgN/ha/y)",  col: 56}
+      NO_flux:       {display: "NO Flux (kgN/ha/y)",   col: 57}
+      N2_flux:       {display: "N₂ Flux (kgN/ha/y)",   col: 58}
+      NH3_flux:      {display: "NH₃ Flux (kgN/ha/y)",  col: 59}
+      PET:           {display: "PET (mm/y)",           col: 61}
+      Transpiration: {display: "Transpiration (mm/y)", col: 62}
+      Evaporation:   {display: "Evaporation (mm/y)",   col: 63}
+      WaterLeach:    {display: "Water Leaching (mm/y)", col: 64}
+      Runoff:        {display: "Runoff (mm/y)",        col: 65}
+      Precipitation: {display: "Precipitation (mm/y)", col: 67}
+      MeanT:         {display: "Mean Temperature (°C)", col: 69}
+      Cut_CropC:     {display: "Cut Crop C (kgC/ha/y)", col: 74}
+      WaterStress:   {display: "Water Stress Index", stage3: crop,
+                      options: {Crop 1: 80, Crop 2: 81, Crop 3: 82, Crop 4: 83}}
+      NStress:       {display: "N Stress Index", stage3: crop,
+                      options: {Crop 1: 84, Crop 2: 85, Crop 3: 86, Crop 4: 87}}
+      TempStress:    {display: "Temp Stress Index", stage3: crop,
+                      options: {Crop 1: 88, Crop 2: 89, Crop 3: 90, Crop 4: 91}}
+      GDD:           {display: "Growing Degree Days", col: 103}
+
+  annual_water:
+    display: "Annual Water Budget"
+    filename: "Multi_year_water.csv"
+    timestamp: annual
+    data_start_row: 3
+    year_col: 0
+    day_col: null
+    parameters:
+      Ini_Soil:      {display: "Initial Soil Water (mm)", col: 1}
+      Ini_Snow:      {display: "Initial Snow (mm)",       col: 2}
+      Precipitation: {display: "Precipitation (mm/yr)",   col: 6}
+      Irrigation:    {display: "Irrigation (mm/yr)",      col: 7}
+      Snow_evap:     {display: "Snow Evaporation (mm/yr)", col: 9}
+      Soil_evap:     {display: "Soil Evaporation (mm/yr)", col: 12}
+      Transpiration: {display: "Transpiration (mm/yr)",   col: 13}
+      Leaching:      {display: "Leaching (mm/yr)",        col: 14}
+      Runoff:        {display: "Runoff (mm/yr)",          col: 15}
+      End_Soil:      {display: "End Soil Water (mm)",     col: 16}
+      End_Snow:      {display: "End Snow (mm)",           col: 17}
